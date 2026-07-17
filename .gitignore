@@ -1,0 +1,7 @@
+.env
+/bin/
+*.exe
+__pycache__/
+*.pyc
+.venv/
+pgdata/
