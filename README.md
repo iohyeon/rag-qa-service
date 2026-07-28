@@ -23,7 +23,7 @@ naive RAG 골격(임베딩 → 검색 → 생성)에 **할루시네이션 가드
 ## 사전 준비
 
 - Docker / Docker Compose
-- Go 1.22+
+- Go 1.25+ (의존성 `jackc/pgx/v5`, `anthropics/anthropic-sdk-go` 가 요구하는 최소 버전)
 - Anthropic API 키(생성 단계에만 필요, 임베딩·검색은 키 없이 동작)
 
 ## 실행

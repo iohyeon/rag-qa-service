@@ -8,12 +8,17 @@ import (
 )
 
 type Config struct {
-	DatabaseURL   string
-	EmbedderURL   string
-	AnthropicKey  string
-	ClaudeModel   string
-	TopK          int
-	MaxTokens     int64
+	DatabaseURL  string
+	EmbedderURL  string
+	AnthropicKey string
+	ClaudeModel  string
+	TopK         int
+	MaxTokens    int64
+	// MaxDistance 는 검색 근거로 인정할 최대 코사인 거리(0에 가까울수록 유사).
+	// pgvector `<=>` 는 코사인 거리(=1-코사인유사도)로 범위는 [0,2] 다.
+	// 이 값보다 먼(=덜 유사한) 조각은 근거에서 버린다. 무관한 질문에 "가장 덜 먼" 조각을
+	// 억지로 주입하는 것을 막기 위한 임계값이다.
+	MaxDistance float64
 }
 
 func Load() (Config, error) {
@@ -24,6 +29,10 @@ func Load() (Config, error) {
 		ClaudeModel:  getenv("CLAUDE_MODEL", "claude-opus-4-8"),
 		TopK:         getenvInt("TOP_K", 4),
 		MaxTokens:    int64(getenvInt("MAX_TOKENS", 1024)),
+		// 기본값 0.6: paraphrase-multilingual-MiniLM 계열에서 관련 조각은 대개 거리 0.2~0.5,
+		// 무관한 조각은 0.7 이상으로 벌어진다. 0.6 이면 관련 근거는 살리고 무관 근거는 걸러낸다.
+		// 0 이하로 두면 필터를 끈다(항상 topK 반환).
+		MaxDistance: getenvFloat("MAX_DISTANCE", 0.6),
 	}
 	return c, nil
 }
@@ -47,6 +56,15 @@ func getenvInt(k string, def int) int {
 	if v := os.Getenv(k); v != "" {
 		if n, err := strconv.Atoi(v); err == nil {
 			return n
+		}
+	}
+	return def
+}
+
+func getenvFloat(k string, def float64) float64 {
+	if v := os.Getenv(k); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
 		}
 	}
 	return def

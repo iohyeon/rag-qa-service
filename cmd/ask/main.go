@@ -44,6 +44,7 @@ func main() {
 		st,
 		llm.New(cfg.AnthropicKey, cfg.ClaudeModel, cfg.MaxTokens),
 		cfg.TopK,
+		cfg.MaxDistance,
 	)
 
 	fmt.Printf("Q: %s\n\nA: ", question)

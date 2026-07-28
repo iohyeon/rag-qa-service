@@ -68,10 +68,10 @@ func main() {
 			log.Fatalf("임베딩 개수 불일치: chunks=%d vecs=%d", len(chunks), len(vecs))
 		}
 
-		for i, c := range chunks {
-			if err := st.Upsert(ctx, c, vecs[i]); err != nil {
-				log.Fatal(err)
-			}
+		// 한 트랜잭션에서 통째로 재색인한다: 조각을 upsert 하고, 문서가 짧아져 조각 수가
+		// 줄었을 때 이전 색인에서 남은 높은 chunk_index 행(유령 조각)을 지운다(재색인 멱등).
+		if err := st.Reindex(ctx, source, chunks, vecs); err != nil {
+			log.Fatal(err)
 		}
 		total += len(chunks)
 		fmt.Printf("색인: %-40s %3d 조각\n", source, len(chunks))
