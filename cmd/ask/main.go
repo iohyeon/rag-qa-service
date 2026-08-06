@@ -13,6 +13,7 @@ import (
 
 	"github.com/iohyeon/rag-qa-service/internal/config"
 	"github.com/iohyeon/rag-qa-service/internal/embed"
+	"github.com/iohyeon/rag-qa-service/internal/judge"
 	"github.com/iohyeon/rag-qa-service/internal/llm"
 	"github.com/iohyeon/rag-qa-service/internal/pipeline"
 	"github.com/iohyeon/rag-qa-service/internal/store"
@@ -39,12 +40,22 @@ func main() {
 	}
 	defer st.Close()
 
+	// 가드 2층(LLM-as-judge)은 설정으로 켜고 끈다. 켜면 생성과 같은 모델로
+	// 별도 판정 호출이 붙는다.
+	var opts []pipeline.Option
+	if cfg.JudgeEnabled {
+		opts = append(opts, pipeline.WithJudge(
+			judge.NewClaude(cfg.AnthropicKey, cfg.ClaudeModel, cfg.MaxTokens),
+		))
+	}
+
 	p := pipeline.New(
 		embed.New(cfg.EmbedderURL),
 		st,
 		llm.New(cfg.AnthropicKey, cfg.ClaudeModel, cfg.MaxTokens),
 		cfg.TopK,
 		cfg.MaxDistance,
+		opts...,
 	)
 
 	fmt.Printf("Q: %s\n\nA: ", question)
@@ -62,16 +73,32 @@ func main() {
 		}
 	}
 
-	// 할루시네이션 가드 결과
-	mark := "PASS"
-	if !ans.Guard.Grounded {
-		mark = "BLOCK"
+	// 할루시네이션 가드: 1층(규칙) + 2층(judge) 계층 방어
+	fmt.Printf("\n[가드 1층·규칙] %s — %s\n", passMark(ans.Guard.Grounded), ans.Guard.Reason)
+
+	switch {
+	case ans.Judge != nil:
+		fmt.Printf("[가드 2층·judge] %s — %s\n", passMark(ans.Judge.Grounded), ans.Judge.Reason)
+		for _, u := range ans.Judge.Unsupported {
+			fmt.Printf("    · 근거 없는 주장: %s\n", u)
+		}
+	case cfg.JudgeEnabled:
+		fmt.Println("[가드 2층·judge] SKIP — 1층에서 판정되어 호출 안 함")
+	default:
+		fmt.Println("[가드 2층·judge] OFF — JUDGE_ENABLED=false")
 	}
-	fmt.Printf("\n[가드] %s — %s\n", mark, ans.Guard.Reason)
-	if !ans.Guard.Grounded {
+
+	if !ans.Accepted() {
 		fmt.Println("  근거를 벗어난 답이다. 서비스라면 이 답을 반려하고 '문서에 근거 없음'으로 대체한다.")
 	}
 
 	// 관측 지표
 	fmt.Printf("\n[관측] 검색 %dms, 생성 %dms\n", ans.RetrieveMS, ans.GenerateMS)
+}
+
+func passMark(ok bool) string {
+	if ok {
+		return "PASS"
+	}
+	return "BLOCK"
 }

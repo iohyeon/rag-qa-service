@@ -19,6 +19,9 @@ type Config struct {
 	// 이 값보다 먼(=덜 유사한) 조각은 근거에서 버린다. 무관한 질문에 "가장 덜 먼" 조각을
 	// 억지로 주입하는 것을 막기 위한 임계값이다.
 	MaxDistance float64
+	// JudgeEnabled 는 할루시네이션 가드 2층(LLM-as-judge)을 켤지 결정한다.
+	// 켜면 질의마다 판정용 Claude 호출이 한 번 더 들어간다(비용 증가). 끄면 1층(규칙)만.
+	JudgeEnabled bool
 }
 
 func Load() (Config, error) {
@@ -33,6 +36,9 @@ func Load() (Config, error) {
 		// 무관한 조각은 0.7 이상으로 벌어진다. 0.6 이면 관련 근거는 살리고 무관 근거는 걸러낸다.
 		// 0 이하로 두면 필터를 끈다(항상 topK 반환).
 		MaxDistance: getenvFloat("MAX_DISTANCE", 0.6),
+		// 기본값 true: 인용 가드가 이 레포의 차별점이라 2층까지 켜 둔다.
+		// 비용을 아끼려면 JUDGE_ENABLED=false 로 1층만 돌린다.
+		JudgeEnabled: getenvBool("JUDGE_ENABLED", true),
 	}
 	return c, nil
 }
@@ -65,6 +71,15 @@ func getenvFloat(k string, def float64) float64 {
 	if v := os.Getenv(k); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
 			return f
+		}
+	}
+	return def
+}
+
+func getenvBool(k string, def bool) bool {
+	if v := os.Getenv(k); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			return b
 		}
 	}
 	return def
