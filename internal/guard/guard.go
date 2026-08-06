@@ -20,7 +20,7 @@ type Report struct {
 // Check 는 답변 텍스트와 컨텍스트 개수(contextCount)를 받아 인용을 검증한다.
 func Check(answer string, contextCount int) Report {
 	// "문서에 근거 없음" 은 정직한 거절이므로 통과로 본다.
-	if isRefusal(answer) {
+	if IsRefusal(answer) {
 		return Report{Grounded: true, Reason: "근거 없음 거절(정상)"}
 	}
 
@@ -49,6 +49,8 @@ func Check(answer string, contextCount int) Report {
 	}
 }
 
-func isRefusal(answer string) bool {
+// IsRefusal 은 답변이 "문서에 근거 없음" 형태의 정직한 거절인지 판정한다.
+// 가드 2층(judge)은 검증할 주장이 없는 이 거절에는 호출하지 않는다.
+func IsRefusal(answer string) bool {
 	return regexp.MustCompile(`문서에\s*근거\s*없음`).MatchString(answer)
 }
