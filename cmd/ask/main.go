@@ -74,18 +74,18 @@ func main() {
 	}
 
 	// 할루시네이션 가드: 1층(규칙) + 2층(judge) 계층 방어
-	fmt.Printf("\n[가드 1층·규칙] %s — %s\n", passMark(ans.Guard.Grounded), ans.Guard.Reason)
+	fmt.Printf("\n[가드 1층·규칙] %s - %s\n", passMark(ans.Guard.Grounded), ans.Guard.Reason)
 
 	switch {
 	case ans.Judge != nil:
-		fmt.Printf("[가드 2층·judge] %s — %s\n", passMark(ans.Judge.Grounded), ans.Judge.Reason)
+		fmt.Printf("[가드 2층·judge] %s - %s\n", passMark(ans.Judge.Grounded), ans.Judge.Reason)
 		for _, u := range ans.Judge.Unsupported {
 			fmt.Printf("    · 근거 없는 주장: %s\n", u)
 		}
 	case cfg.JudgeEnabled:
-		fmt.Println("[가드 2층·judge] SKIP — 1층에서 판정되어 호출 안 함")
+		fmt.Println("[가드 2층·judge] SKIP - 1층에서 판정되어 호출 안 함")
 	default:
-		fmt.Println("[가드 2층·judge] OFF — JUDGE_ENABLED=false")
+		fmt.Println("[가드 2층·judge] OFF - JUDGE_ENABLED=false")
 	}
 
 	if !ans.Accepted() {
