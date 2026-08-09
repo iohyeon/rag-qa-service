@@ -1,0 +1,18 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod   # go.mod의 go 지시자 버전을 그대로 사용
+      - run: go build ./...
+      - run: go vet ./...
+      - run: go test ./...          # 순수 로직 테스트(guard·chunk·config·store). DB·사이드카 불필요.
